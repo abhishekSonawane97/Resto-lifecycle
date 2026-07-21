@@ -1,3 +1,4 @@
+
 # Implementation Plan
 
 > Phased build plan for the system described in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -796,7 +797,7 @@ Update as you go. `Actual` vs `Est` after Phase 1 is your only real velocity sig
 
 | Sub-phase | Est | Actual | Gate | Date | Notes / waivers |
 |---|---|---|---|---|---|
-| 0.1 Repo and toolchain | S | | ☐ | | |
+| 0.1 Repo and toolchain | S | ~2h | **◐ blocked** | 2026-07-21 | 5 of 6 criteria pass. **Blocked on branch protection** — see below |
 | 0.2 Supabase and migrations | M | | ☐ | | |
 | 0.3 Tenancy skeleton | M | | ☐ | | ← critical |
 | 0.4 Auth and claims | M | | ☐ | | |
@@ -828,6 +829,52 @@ Update as you go. `Actual` vs `Est` after Phase 1 is your only real velocity sig
 | 6.1 Menu onboarding | M | | ☐ | | |
 | 6.2 Pilot preparation | S | | ☐ | | |
 | 6.3 Live pilot | L | | ☐ | | ← V1 ships |
+
+---
+
+## Gate log
+
+Evidence for each gate decision. Written at the time, not reconstructed later.
+
+### 0.1 Repository and toolchain — ◐ **BLOCKED**
+
+Commit `5256897` · [CI run](https://github.com/abhishekSonawane97/Resto-lifecycle/actions/runs/29840588761) · 2026-07-21
+
+| | Criterion | Result |
+|---|---|---|
+| `AUTO` | Clean clone runs install + verify green, no manual steps | **PASS** — CI does exactly this from a fresh checkout; both jobs green |
+| `AUTO` | CI runs on every push | **PASS** — workflow triggered on push to `main`, all 5 steps green |
+| `AUTO` | CI **blocks merge** on failure | ✗ **NOT PASSED** — requires branch protection, not yet enabled |
+| `AUTO` | All three apps build | **PASS** — customer/staff/admin, 61.2 KB gzipped each |
+| `MEAS` | `strict: true`, `noUncheckedIndexedAccess: true` | **PASS** — plus `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals` |
+| `NEG` | Type error → red; lint error → red; revert | **PASS locally** — 6 of 6 proofs; CI-level proof pending the PR test below |
+| `DOC` | README states how to run each app | **PASS** |
+
+**Negative proofs executed** (all reverted, clean tree re-verified after):
+
+| Proof | Expected | Result |
+|---|---|---|
+| Type error in `money.ts` | typecheck exit 2 | ✓ |
+| Unused variable in `index.ts` | lint exit 1 | ✓ |
+| `dangerouslySetInnerHTML` in a component | lint exit 1 | ✓ |
+| Deliberately failing test | vitest exit 1 | ✓ |
+| Planted `service_role` JWT in a built bundle | scan exit 1 | ✓ |
+| Clean tree afterwards | verify exit 0 | ✓ |
+
+**Why this gate is not passed.** "Blocks merge on failure" needs a branch
+protection rule on `main` requiring the `verify` status check. That is a repo
+setting, not code, and it has not been enabled. Per the
+[gate failure protocol](#gate-failure-protocol) this is **not** waivable by
+simply proceeding — the criterion was written deliberately, and weakening it to
+"CI runs" would be exactly the weakening the protocol forbids.
+
+**To unblock** — in the GitHub repo, *Settings → Branches → Add branch ruleset*
+for `main`: require a pull request before merging, and require the status checks
+`typecheck · lint · format · test · build` and `no service_role key in bundles`
+to pass. Then the remaining proof runs: push a deliberately broken branch, open
+a PR, confirm merge is blocked, close it.
+
+Sub-phase 0.2 does not begin until that is green.
 
 ---
 
