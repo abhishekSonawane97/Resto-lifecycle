@@ -797,7 +797,7 @@ Update as you go. `Actual` vs `Est` after Phase 1 is your only real velocity sig
 
 | Sub-phase | Est | Actual | Gate | Date | Notes / waivers |
 |---|---|---|---|---|---|
-| 0.1 Repo and toolchain | S | ~2h | **◐ blocked** | 2026-07-21 | 5 of 6 criteria pass. **Blocked on branch protection** — see below |
+| 0.1 Repo and toolchain | S | ~3h | **☑ PASSED** | 2026-07-21 | 6 of 6. Merge-blocking proven by PR #1 |
 | 0.2 Supabase and migrations | M | | ☐ | | |
 | 0.3 Tenancy skeleton | M | | ☐ | | ← critical |
 | 0.4 Auth and claims | M | | ☐ | | |
@@ -836,18 +836,18 @@ Update as you go. `Actual` vs `Est` after Phase 1 is your only real velocity sig
 
 Evidence for each gate decision. Written at the time, not reconstructed later.
 
-### 0.1 Repository and toolchain — ◐ **BLOCKED**
+### 0.1 Repository and toolchain — ☑ **PASSED**
 
-Commit `5256897` · [CI run](https://github.com/abhishekSonawane97/Resto-lifecycle/actions/runs/29840588761) · 2026-07-21
+Commits `5256897`, `8a243bd` · [CI run](https://github.com/abhishekSonawane97/Resto-lifecycle/actions/runs/29840588761) · PR #1 (merge-block proof) · 2026-07-21
 
 | | Criterion | Result |
 |---|---|---|
 | `AUTO` | Clean clone runs install + verify green, no manual steps | **PASS** — CI does exactly this from a fresh checkout; both jobs green |
 | `AUTO` | CI runs on every push | **PASS** — workflow triggered on push to `main`, all 5 steps green |
-| `AUTO` | CI **blocks merge** on failure | ✗ **NOT PASSED** — requires branch protection, not yet enabled |
+| `AUTO` | CI **blocks merge** on failure | **PASS** — PR #1, see evidence below |
 | `AUTO` | All three apps build | **PASS** — customer/staff/admin, 61.2 KB gzipped each |
 | `MEAS` | `strict: true`, `noUncheckedIndexedAccess: true` | **PASS** — plus `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals` |
-| `NEG` | Type error → red; lint error → red; revert | **PASS locally** — 6 of 6 proofs; CI-level proof pending the PR test below |
+| `NEG` | Type error → red; lint error → red; revert | **PASS** — 6 of 6 locally, plus PR #1 proving it at CI level |
 | `DOC` | README states how to run each app | **PASS** |
 
 **Negative proofs executed** (all reverted, clean tree re-verified after):
@@ -861,20 +861,36 @@ Commit `5256897` · [CI run](https://github.com/abhishekSonawane97/Resto-lifecyc
 | Planted `service_role` JWT in a built bundle | scan exit 1 | ✓ |
 | Clean tree afterwards | verify exit 0 | ✓ |
 
-**Why this gate is not passed.** "Blocks merge on failure" needs a branch
-protection rule on `main` requiring the `verify` status check. That is a repo
-setting, not code, and it has not been enabled. Per the
-[gate failure protocol](#gate-failure-protocol) this is **not** waivable by
-simply proceeding — the criterion was written deliberately, and weakening it to
-"CI runs" would be exactly the weakening the protocol forbids.
+**Merge-blocking proof (PR #1).** A branch carrying a deliberate type error and
+a lint violation was pushed and opened as a pull request against `main`:
 
-**To unblock** — in the GitHub repo, *Settings → Branches → Add branch ruleset*
-for `main`: require a pull request before merging, and require the status checks
-`typecheck · lint · format · test · build` and `no service_role key in bundles`
-to pass. Then the remaining proof runs: push a deliberately broken branch, open
-a PR, confirm merge is blocked, close it.
+| Signal | Result |
+|---|---|
+| `GET /rules/branches/main` — what GitHub actually enforces | Both checks listed as **required** |
+| PR #1 check results | `verify` **failed** in 22s, tagged *Required*; secrets scan passed |
+| Merge button | **Disabled** |
+| Direct `git push origin main` | Rejected: *"Changes must be made through a pull request"* |
 
-Sub-phase 0.2 does not begin until that is green.
+Ruleset `main protection` (id 19423522, enforcement `active`, target
+`~DEFAULT_BRANCH`): required status checks with
+`strict_required_status_checks_policy: true`, pull request required with 0
+approvals, plus `deletion` and `non_fast_forward` restrictions.
+
+> **Recorded because it cost time:** the REST field `pull.mergeable_state`
+> returned `unstable`, not `blocked`, throughout — and an early assertion script
+> wrongly reported the gate as failing on that basis. `mergeable_state` predates
+> repository rulesets and is not ruleset-aware. **Use
+> `GET /rules/branches/{branch}` to verify enforcement, not `mergeable_state`.**
+> A second harness bug also mattered: piping `git push` into `tail` made an `if`
+> read *tail's* exit status, masking a correctly-rejected push as a success.
+> Both were faults in the measuring instrument, not the thing measured — which
+> is exactly why a `NEG` proof exists.
+
+**Workflow change from here.** `main` is protected, so every subsequent change —
+including documentation — goes through a branch and a pull request. Direct
+pushes to `main` no longer work for anyone.
+
+Gate passed. Sub-phase 0.2 may begin.
 
 ---
 
