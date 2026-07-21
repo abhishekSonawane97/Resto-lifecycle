@@ -133,3 +133,7 @@ export function apportion(amount: Paise, parts: number): readonly Paise[] {
   const remainder = amount - base * parts;
   return Array.from({ length: parts }, (_, i) => paise(base + (i < remainder ? 1 : 0)));
 }
+
+// NEG proof for gate 0.1 — this branch must never be mergeable.
+export const brokenType: string = 42;
+const unusedVariable = 1;
