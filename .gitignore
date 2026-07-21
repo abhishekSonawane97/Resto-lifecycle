@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+dist-types/
+*.tsbuildinfo
+
+# env — never commit keys. ARCHITECTURE.md §25 T7.8
+.env
+.env.*
+!.env.example
+
+# supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# editor / os
+.DS_Store
+.idea/
+*.swp
+
+# test + tooling artefacts
+coverage/
+.vitest/
+playwright-report/
+test-results/

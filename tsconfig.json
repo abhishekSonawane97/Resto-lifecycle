@@ -1,0 +1,12 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./apps/customer" },
+    { "path": "./apps/customer/tsconfig.node.json" },
+    { "path": "./apps/staff" },
+    { "path": "./apps/staff/tsconfig.node.json" },
+    { "path": "./apps/admin" },
+    { "path": "./apps/admin/tsconfig.node.json" }
+  ]
+}
